@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="text-center mb-5">
+            <h1 class="display-5 fw-bold text-gradient" data-i18n="extract.title">Message Extraction</h1>
+            <p class="lead text-muted" data-i18n="extract.subtitle">Recover hidden data from a stego image securely.</p>
+        </div>
+
+        <div class="card card-custom p-4 mb-5">
+            <form id="extractForm" enctype="multipart/form-data">
+
+                <!-- Upload Area -->
+                <div class="mb-4">
+                    <label class="form-label" data-i18n="extract.stegoLabel">Stego Image (PNG)</label>
+                    <div class="upload-area" id="imageUploadArea"
+                        onclick="document.getElementById('imageInput').click()">
+                        <i class="bi bi-search upload-icon"></i>
+                        <h5 data-i18n="extract.uploadTitle">Upload Stego Image</h5>
+                        <input type="file" id="imageInput" name="image" class="d-none" accept="image/png">
+                        <img id="imagePreview" class="img-fluid mx-auto mt-3" style="display:none;" alt="Preview">
+                    </div>
+                </div>
+
+                <!-- Security options -->
+                <div class="mb-4">
+                    <label for="password" class="form-label" data-i18n="extract.keyLabel">Decryption Key</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-transparent border-end-0 text-muted"><i
+                                class="bi bi-key"></i></span>
+                        <input type="password" class="form-control border-start-0 ps-0" id="password" name="password"
+                            placeholder="Enter key if encrypted" data-i18n="extract.keyPlaceholder">
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-primary-custom btn-lg" id="extractBtn">
+                        <i class="bi bi-unlock-fill me-2"></i><span data-i18n="extract.extractBtn">Extract
+                            Message</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="mt-4 text-center d-none">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted" data-i18n="extract.loading">Extracting and decrypting...</p>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="mt-5 d-none fade-in">
+                <h4 class="border-bottom border-secondary pb-2 mb-3" data-i18n="extract.recoveredTitle">Recovered
+                    Message</h4>
+
+                <div class="p-4 rounded border border-secondary position-relative"
+                    style="background-color: var(--input-bg);">
+                    <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 m-2" id="copyBtn"
+                        onclick="copyText()">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+                    <pre id="extractedText" class="mb-0 text-break text-wrap"
+                        style="white-space: pre-wrap; font-family: 'Inter', sans-serif;"></pre>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function copyText() {
+        const text = document.getElementById('extractedText').innerText;
+        navigator.clipboard.writeText(text);
+        const btn = document.getElementById('copyBtn');
+        btn.innerHTML = '<i class="bi bi-check"></i>';
+        setTimeout(() => btn.innerHTML = '<i class="bi bi-clipboard"></i>', 2000);
+    }
+</script>
+{% endblock %}

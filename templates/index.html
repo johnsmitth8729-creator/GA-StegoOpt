@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="text-center mb-5">
+            <h1 class="display-5 fw-bold text-gradient" data-i18n="embed.title">Secure Embedding</h1>
+            <p class="lead text-muted" data-i18n="embed.subtitle">Hide your sensitive text within images using
+                GA-optimized Steganography.</p>
+        </div>
+
+        <div class="card card-custom p-4 mb-5">
+            <form id="embedForm" enctype="multipart/form-data">
+
+                <!-- Upload Area -->
+                <div class="mb-4">
+                    <label class="form-label" data-i18n="embed.coverLabel">Cover Image (PNG/JPG)</label>
+                    <div class="upload-area" id="imageUploadArea"
+                        onclick="document.getElementById('imageInput').click()">
+                        <i class="bi bi-cloud-arrow-up upload-icon"></i>
+                        <h5 data-i18n="embed.dragDrop">Drag & Drop or Click to Upload</h5>
+                        <p class="text-muted mb-0" data-i18n="embed.maxSize">Max size: 16MB</p>
+                        <input type="file" id="imageInput" name="image" class="d-none" accept="image/png, image/jpeg">
+                        <img id="imagePreview" class="img-fluid mx-auto mt-3" alt="Preview">
+                    </div>
+                </div>
+
+                <!-- Text Area -->
+                <div class="mb-4">
+                    <label for="secretText" class="form-label" data-i18n="embed.secretLabel">Secret Message</label>
+                    <textarea class="form-control" id="secretText" name="text" rows="4"
+                        placeholder="Enter the text to hide..." data-i18n="embed.secretPlaceholder" required></textarea>
+                </div>
+
+                <!-- Security options -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label for="password" class="form-label" data-i18n="embed.keyLabel">Encryption Key
+                            (Optional)</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 text-muted"><i
+                                    class="bi bi-key"></i></span>
+                            <input type="password" class="form-control border-start-0 ps-0" id="password"
+                                name="password" placeholder="AES Encryption Password" data-i18n="embed.keyPlaceholder">
+                        </div>
+                        <div class="form-text" data-i18n="embed.keyHelp">Secures text before embedding.</div>
+                    </div>
+                    <div class="col-md-6 d-flex align-items-center">
+                        <div class="form-check form-switch fs-5 mt-4">
+                            <input class="form-check-input" type="checkbox" id="useGa" name="use_ga" checked>
+                            <label class="form-check-label ms-2" for="useGa" data-i18n="embed.optimizeGa">Optimize with
+                                GA</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GA Parameters (Collapsible) -->
+                <div class="mb-4 ga-params" id="gaParamsWrapper">
+                    <div class="card bg-transparent border-light p-3">
+                        <h6 class="text-gradient mb-3"><i class="bi bi-sliders"></i> <span data-i18n="embed.gaParams">GA
+                                Parameters</span></h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label small" data-i18n="embed.popSize">Population Size</label>
+                                <input type="number" class="form-control form-control-sm" name="population" value="20"
+                                    min="5" max="100">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small" data-i18n="embed.generations">Generations</label>
+                                <input type="number" class="form-control form-control-sm" name="generations" value="10"
+                                    min="1" max="50">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="d-grid mt-4">
+                    <button type="submit" class="btn btn-primary-custom btn-lg" id="embedBtn">
+                        <i class="bi bi-lock-fill me-2"></i><span data-i18n="embed.embedBtn">Embed Message</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="mt-4 text-center d-none">
+                <h5 class="text-muted mb-3" id="loadingText" data-i18n="embed.loading">Processing GA Optimization...
+                </h5>
+                <div class="progress">
+                    <div class="progress-bar progress-bar-animated-custom w-100" role="progressbar"></div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="mt-5 d-none fade-in">
+                <h4 class="border-bottom border-secondary pb-2 mb-4" data-i18n="embed.results">Results</h4>
+
+                <div class="row mb-4">
+                    <div class="col-md-4 mb-2">
+                        <div class="metric-box">
+                            <div class="metric-value" id="resPsnr">-- dB</div>
+                            <div class="metric-label">PSNR</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <div class="metric-box">
+                            <div class="metric-value" id="resSsim">--</div>
+                            <div class="metric-label">SSIM</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <div class="metric-box">
+                            <div class="metric-value" id="resMse">--</div>
+                            <div class="metric-label">MSE</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <a href="#" id="downloadBtn" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-download me-2"></i><span data-i18n="embed.downloadBtn">Download Stego
+                            Image</span>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Handle GA parameters visibility
+    const useGaCheckbox = document.getElementById('useGa');
+    const gaParamsWrapper = document.getElementById('gaParamsWrapper');
+    useGaCheckbox.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            gaParamsWrapper.style.display = 'block';
+        } else {
+            gaParamsWrapper.style.display = 'none';
+        }
+    });
+</script>
+{% endblock %}

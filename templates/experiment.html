@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="text-center mb-5">
+            <h1 class="display-5 fw-bold text-gradient" data-i18n="exp.title">Experimental Analysis</h1>
+            <p class="lead text-muted" data-i18n="exp.subtitle">Compare Standard LSB against GA-Optimized LSB.</p>
+        </div>
+
+        <div class="card card-custom p-4 mb-5">
+            <form id="expForm" enctype="multipart/form-data">
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label" data-i18n="exp.coverLabel">Cover Image</label>
+                        <input class="form-control" type="file" id="imageInput" name="image"
+                            accept="image/png, image/jpeg" required>
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <label class="form-label" data-i18n="exp.payloadLabel">Test Payload Size</label>
+                        <select class="form-select" id="payloadLength" onchange="generateTestText()">
+                            <option value="500" data-i18n="exp.payloadSmall">Small (500 chars)</option>
+                            <option value="5000" data-i18n="exp.payloadMedium">Medium (5KB)</option>
+                            <option value="20000" data-i18n="exp.payloadLarge">Large (20KB)</option>
+                        </select>
+                        <textarea class="d-none" name="text" id="testText"></textarea>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-2">
+                    <button type="submit" class="btn btn-primary-custom" id="runExpBtn">
+                        <i class="bi bi-play-circle me-2"></i><span data-i18n="exp.runBtn">Run Experiment (Takes
+                            ~10-20s)</span>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Loading -->
+            <div id="loadingState" class="mt-4 text-center d-none">
+                <div class="spinner-grow text-primary" role="status"></div>
+                <div class="spinner-grow text-info animation-delay-1" role="status"></div>
+                <div class="spinner-grow text-success animation-delay-2" role="status"></div>
+                <p class="mt-3 text-muted" data-i18n="exp.loading">Running comprehensive GA analysis...</p>
+            </div>
+
+            <!-- Result Analytics -->
+            <div id="analysisResults" class="mt-5 d-none fade-in">
+                <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="table-tab" data-bs-toggle="tab"
+                            data-bs-target="#table-tab-pane" type="button" role="tab" aria-selected="true"
+                            data-i18n="exp.tabTable">Comparison
+                            Table</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="charts-tab" data-bs-toggle="tab" data-bs-target="#charts-tab-pane"
+                            type="button" role="tab" aria-selected="false" data-i18n="exp.tabCharts">Charts</button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="myTabContent">
+                    <div class="tab-pane fade show active" id="table-tab-pane" role="tabpanel" tabindex="0">
+                        <div class="table-responsive rounded border border-secondary">
+                            <table class="table table-hover mb-0 text-center align-middle">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="exp.metric">Metric</th>
+                                        <th data-i18n="exp.std">Standard LSB</th>
+                                        <th data-i18n="exp.ga">GA-Optimized</th>
+                                        <th data-i18n="exp.imp">Improvement</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>PSNR (dB)</strong> <span class="badge bg-success ms-1"
+                                                data-i18n="exp.higher">Higher is
+                                                better</span></td>
+                                        <td id="t-std-psnr"></td>
+                                        <td id="t-ga-psnr" class="text-info fw-bold"></td>
+                                        <td id="t-imp-psnr" class="text-success"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>MSE</strong> <span class="badge bg-danger ms-1"
+                                                data-i18n="exp.lower">Lower is
+                                                better</span></td>
+                                        <td id="t-std-mse"></td>
+                                        <td id="t-ga-mse" class="text-info fw-bold"></td>
+                                        <td id="t-imp-mse" class="text-success"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>SSIM</strong> <span class="badge bg-success ms-1"
+                                                data-i18n="exp.higher">Higher is
+                                                better</span></td>
+                                        <td id="t-std-ssim"></td>
+                                        <td id="t-ga-ssim" class="text-info fw-bold"></td>
+                                        <td id="t-imp-ssim" class="text-success"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade p-3" id="charts-tab-pane" role="tabpanel" tabindex="0">
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="p-3 rounded border border-secondary h-100"
+                                    style="background-color: var(--input-bg);">
+                                    <h6 class="text-center text-muted mb-3" data-i18n="exp.psnrComp">PSNR Comparison
+                                    </h6>
+                                    <canvas id="psnrChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <div class="p-3 rounded border border-secondary h-100"
+                                    style="background-color: var(--input-bg);">
+                                    <h6 class="text-center text-muted mb-3" data-i18n="exp.mseComp">MSE Comparison</h6>
+                                    <canvas id="mseChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function generateTestText() {
+        const len = parseInt(document.getElementById('payloadLength').value);
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ";
+        let text = "";
+        for (let i = 0; i < len; i++) text += chars.charAt(Math.floor(Math.random() * chars.length));
+        document.getElementById('testText').value = text;
+    }
+    // Initialize
+    generateTestText();
+
+    let charts = [];
+</script>
+{% endblock %}
